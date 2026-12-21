@@ -1,6 +1,6 @@
 # Kalimantan 野火影響評估系統
 
-後端使用 FastAPI、PostgreSQL 17、PostGIS 與 pgAdmin。第二階段支援五省圖資匯入、土地覆蓋裁切、成本參數與輕量向量圖磚。自訂範圍的損失估算 API 留待下一階段。
+後端使用 FastAPI、PostgreSQL 17、PostGIS 與 pgAdmin。可匯入五省圖資、裁切土地覆蓋網格、管理估價參數、提供向量圖磚，並依自訂多邊形計算相交物件、面積與道路長度。經濟損失估算留待第四階段。
 
 ## 第一次啟動
 
@@ -35,6 +35,12 @@ PostgreSQL 的 `database/init/` 和 pgAdmin 預設帳號設定只在各自的資
 ## 匯入研究區資料
 
 啟動 Compose 後，依 [圖資準備與驗證說明](docs/data.md) 準備原始檔並執行匯入。原始圖資與本機資料卷均不隨 Git 發布。只需要 API 開發環境時，仍可直接使用健康檢查及 Swagger。
+
+## 第三階段空間分析
+
+先以 `GET /api/v1/layers` 確認已匯入的圖層。在 [Swagger UI](http://127.0.0.1:8000/docs) 中展開 `POST /api/v1/analysis/intersect`，點選 **Try it out**，直接執行預填的南加里曼丹範例。回傳的 ID 可用於圖磚標示與 `GET /api/v1/features/{layer}/{feature_id}` 屬性查詢。
+
+請參閱 [前端串接與分析規則](docs/analysis.md)，了解座標格式、分頁、量測單位和邊界處理。
 
 ## 開發和驗證
 

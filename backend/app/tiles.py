@@ -1,26 +1,22 @@
 """Render lightweight, display-only vector tiles from the imported snapshot."""
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path, Response
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from .database import engine
+from .layers import SOURCES, Layer
 
 router = APIRouter(prefix="/api/v1/tiles", tags=["Map"])
-Layer = Literal["provinces", "landuse", "roads", "pois", "buildings", "fire_events"]
-MIN_ZOOM = {
-    "provinces": 0, "landuse": 7, "roads": 10,
-    "pois": 9, "buildings": 13, "fire_events": 9,
-}
 MVT = "application/vnd.mapbox-vector-tile"
 
 
 def render_tile(layer: Layer, z: int, x: int, y: int) -> bytes:
     # Only allow fixed local table names. Use the spatial index before transforming.
-    if layer not in MIN_ZOOM:
+    if layer not in SOURCES:
         raise ValueError(layer)
-    table = {"pois": "poi_features", "landuse": "landuse_features"}.get(layer, layer)
+    table = SOURCES[layer].table
     # The native MVT ID field is numeric. Province ISO codes stay as text properties.
     id_arg = "" if layer == "provinces" else ", 'id'"
     query = text(f"""
@@ -29,7 +25,7 @@ def render_tile(layer: Layer, z: int, x: int, y: int) -> bytes:
                    ST_Transform(ST_TileEnvelope(:z,:x,:y,margin => 64.0/4096),4326) AS search
         ), features AS (
             SELECT id, ST_AsMVTGeom(ST_Transform(geom,3857), tile,4096,64,true) AS geom
-            FROM spatial.{table} CROSS JOIN bounds
+            FROM {table} CROSS JOIN bounds
             WHERE geom && search
         )
         SELECT ST_AsMVT(features, :layer, 4096, 'geom'{id_arg})
@@ -55,7 +51,7 @@ def get_tile(
 ):
     if x >= 2**z or y >= 2**z:
         raise HTTPException(422, "Invalid XYZ tile coordinates")
-    if z < MIN_ZOOM[layer]:
+    if z < SOURCES[layer].min_zoom:
         return Response(status_code=204)
     try:
         data = render_tile(layer, z, x, y)
