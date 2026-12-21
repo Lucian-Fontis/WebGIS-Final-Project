@@ -1,23 +1,10 @@
 import pytest
-from httpx import ASGITransport, AsyncClient
 from sqlalchemy.exc import OperationalError
 
 from app import database
-from app.main import app
 
 
 pytestmark = pytest.mark.anyio
-
-
-@pytest.fixture
-def anyio_backend():
-    return "asyncio"
-
-
-@pytest.fixture
-async def client():
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as api:
-        yield api
 
 
 async def test_postgis_is_available(client):

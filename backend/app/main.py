@@ -8,6 +8,8 @@ from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 
 from . import database
+from .analysis import router as analysis_router
+from .layers import router as layers_router
 from .tiles import router as tiles_router
 
 logger = logging.getLogger(__name__)
@@ -21,10 +23,12 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Kalimantan Wildfire Impact API",
-    version="0.1.0",
+    version="0.3.0",
     lifespan=lifespan,
 )
 app.include_router(tiles_router)
+app.include_router(layers_router)
+app.include_router(analysis_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=database.settings.cors_origins,
