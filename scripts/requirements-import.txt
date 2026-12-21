@@ -1,0 +1,4 @@
+ijson>=3.3,<4
+orjson>=3.10,<4
+psycopg[binary]>=3.2,<4
+python-dotenv>=1,<2

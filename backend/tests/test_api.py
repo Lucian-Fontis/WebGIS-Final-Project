@@ -53,3 +53,42 @@ async def test_cors(client):
             assert response.headers["access-control-allow-origin"] == origin
         else:
             assert "access-control-allow-origin" not in response.headers
+
+
+async def test_tile_limits(client):
+    for path in ("buildings/13/8192/0", "roads/10/20/-1", "private/9/1/2", "pois/23/1/2"):
+        assert (await client.get(f"/api/v1/tiles/{path}.pbf")).status_code == 422
+    assert (await client.get("/api/v1/tiles/buildings/5/1/1.pbf")).status_code == 204
+
+
+async def test_tile_response(client, monkeypatch):
+    from app import tiles
+
+    monkeypatch.setattr(tiles, "render_tile", lambda *args: b"test-tile")
+    response = await client.get("/api/v1/tiles/roads/10/833/521.pbf")
+    assert response.headers["content-type"] == tiles.MVT
+    assert response.content == b"test-tile"
+
+
+@pytest.mark.parametrize("layer,xyz", [
+    ("provinces", "6/52/32"),
+    ("landuse", "14/13512/8026"),
+    ("roads", "14/13510/8247"),
+    ("pois", "14/13508/8250"),
+    ("buildings", "14/13168/8194"),
+    ("fire_events", "14/13415/8302"),
+])
+async def test_snapshot_tile(client, layer, xyz):
+    """Check a populated tile per layer when the local dataset is installed."""
+    from sqlalchemy import text
+
+    with database.engine.connect() as conn:
+        if not conn.scalar(text("SELECT to_regclass('catalog.imports')")):
+            pytest.skip("Data migrations have not been applied")
+        if not conn.scalar(text("SELECT 1 FROM catalog.imports WHERE layer=:layer"), {"layer": layer}):
+            pytest.skip(f"{layer} has not been imported")
+
+    response = await client.get(f"/api/v1/tiles/{layer}/{xyz}.pbf")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/vnd.mapbox-vector-tile"
+    assert layer.encode() in response.content
