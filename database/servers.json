@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "Kalimantan WebGIS",
+      "Group": "Servers",
+      "Host": "db",
+      "Port": 5432,
+      "MaintenanceDB": "webgis_db",
+      "Username": "postgres",
+      "SSLMode": "prefer"
+    }
+  }
+}
