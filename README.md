@@ -1,6 +1,6 @@
 # Kalimantan 野火影響評估系統
 
-第一階段提供本機開發用的 FastAPI、PostgreSQL 17、PostGIS 與 pgAdmin。現階段可以測試空間資料庫連線，尚未匯入 OSM 圖資或實作損失估算。
+後端使用 FastAPI、PostgreSQL 17、PostGIS 與 pgAdmin。第二階段支援五省圖資匯入、土地覆蓋裁切、成本參數與輕量向量圖磚。自訂範圍的損失估算 API 留待下一階段。
 
 ## 第一次啟動
 
@@ -31,6 +31,10 @@ docker compose ps
 3. API 使用獨立的非管理員帳號 `webgis_app` 和 `APP_DB_PASSWORD`。後續建立資料表時，請在 migration 中授予此帳號所需權限。
 
 PostgreSQL 的 `database/init/` 和 pgAdmin 預設帳號設定只在各自的資料卷首次初始化時套用。修改 `.env` 不會更新既有資料庫或 pgAdmin 密碼。請保留原始密碼，變更時同步更新服務內的帳號。
+
+## 匯入研究區資料
+
+啟動 Compose 後，依 [圖資準備與驗證說明](docs/data.md) 準備原始檔並執行匯入。原始圖資與本機資料卷均不隨 Git 發布。只需要 API 開發環境時，仍可直接使用健康檢查及 Swagger。
 
 ## 開發和驗證
 
