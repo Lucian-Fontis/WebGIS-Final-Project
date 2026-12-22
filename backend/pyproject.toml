@@ -1,6 +1,6 @@
 [project]
 name = "webgis-backend"
-version = "0.3.0"
+version = "0.4.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.115,<1",
@@ -8,6 +8,8 @@ dependencies = [
     "pydantic-settings>=2.8,<3",
     "sqlalchemy>=2.0,<2.1",
     "psycopg[binary]>=3.2,<4",
+    "numpy>=2.0,<3",
+    "rasterio>=1.4,<2",
     "geoalchemy2>=0.17,<1",
 ]
 
