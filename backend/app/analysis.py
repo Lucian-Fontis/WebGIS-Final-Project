@@ -72,6 +72,8 @@ class LayerResult(BaseModel):
     affected_area_m2: float | None = None
     affected_area_ha: float | None = None
     affected_length_m: float | None = None
+    excluded_length_m: float | None = None
+    excluded_count: int | None = None
 
 
 class IntersectionResponse(BaseModel):
@@ -90,7 +92,7 @@ def validated_area(conn: Connection, geometry: Polygon | MultiPolygon) -> bytes:
 
 
 def measure_layer(conn: Connection, source: Source, area: bytes,
-                  request: IntersectionRequest) -> LayerResult:
+                  request: IntersectionRequest, *, road_classes: list[str] | None = None) -> LayerResult:
     if source.geometry == "Point":
         # ST_Intersects includes points on the AOI boundary.
         measure = "1"
@@ -102,6 +104,14 @@ def measure_layer(conn: Connection, source: Source, area: bytes,
                  ELSE ST_CollectionExtract(ST_Intersection(geom,aoi),{dimension})
             END AS geography))"""
 
+    eligibility = "TRUE"
+    excluded = ""
+    if road_classes is not None:
+        eligibility = """COALESCE(fclass = ANY(CAST(:classes AS text[]))
+                                 AND bridge = 'F' AND tunnel = 'F', FALSE)"""
+        excluded = """, (SELECT count(*) FROM measured WHERE amount > 0 AND NOT eligible) AS skipped,
+                        (SELECT COALESCE(sum(amount), 0) FROM measured
+                         WHERE amount > 0 AND NOT eligible) AS skipped_m"""
     ids = ""
     if request.include_feature_ids:
         ids = """, ARRAY(SELECT id FROM hits ORDER BY id LIMIT :limit OFFSET :offset) AS ids"""
@@ -109,17 +119,18 @@ def measure_layer(conn: Connection, source: Source, area: bytes,
     # never the aggregation. All source table names are fixed in SOURCES.
     query = text(f"""
         WITH measured AS MATERIALIZED (
-            SELECT id, {measure} AS amount
+            SELECT id, {measure} AS amount, {eligibility} AS eligible
             FROM {source.table}
             CROSS JOIN (SELECT ST_GeomFromEWKB(:area) AS aoi) input
             WHERE ST_Intersects(geom,aoi)
         ), hits AS (
-            SELECT id, amount FROM measured WHERE amount > 0
+            SELECT id, amount FROM measured WHERE amount > 0 AND eligible
         )
-        SELECT count(*) AS n, COALESCE(sum(amount),0) AS total {ids}
+        SELECT count(*) AS n, COALESCE(sum(amount),0) AS total {ids} {excluded}
         FROM hits
     """)
-    row = conn.execute(query, {"area": area, "limit": request.limit, "offset": request.offset}).one()
+    row = conn.execute(query, {"area": area, "limit": request.limit, "offset": request.offset,
+                               "classes": road_classes}).one()
     result = LayerResult(count=row.n)
     if request.include_feature_ids:
         result.feature_ids = row.ids
@@ -131,6 +142,9 @@ def measure_layer(conn: Connection, source: Source, area: bytes,
         result.affected_area_ha = row.total / 10000
     elif source.geometry == "MultiLineString":
         result.affected_length_m = row.total
+        if road_classes is not None:
+            result.excluded_count = row.skipped
+            result.excluded_length_m = row.skipped_m
     return result
 
 
