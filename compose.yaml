@@ -1,36 +1,68 @@
 name: kalimantan-webgis
 
 services:
+  prepare:
+    image: python:3.12-slim-bookworm
+    command: ["python", "/bootstrap/prepare.py"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-}
+      WEBGIS_DATA_MODE: ${WEBGIS_DATA_MODE:-auto}
+    volumes:
+      - ./database/bootstrap:/bootstrap:ro
+      - ./data:/data
+      - db_auth:/auth/db
+      - api_auth:/auth/api
+      - pgadmin_auth:/auth/pgadmin
+
   db:
     build: ./database
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
     environment:
       POSTGRES_DB: webgis_db
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python3 scripts/init_env.py}
-      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Run python3 scripts/init_env.py}
+      POSTGRES_PASSWORD_FILE: /auth/db/password
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - db_auth:/auth/db:ro
+      - api_auth:/auth/api:ro
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "PGPASSWORD=$$APP_DB_PASSWORD psql -h 127.0.0.1 -U webgis_app -d webgis_db -c 'SELECT PostGIS_Version()' >/dev/null"]
+      test: ["CMD-SHELL", "PGPASSWORD=$$(cat /auth/api/app_db_password) psql -h 127.0.0.1 -U webgis_app -d webgis_db -c 'SELECT PostGIS_Version()' >/dev/null"]
       interval: 5s
       timeout: 4s
       retries: 12
       start_period: 15s
 
-  api:
-    build: ./backend
+  restore:
+    image: postgres:17-bookworm
+    entrypoint: ["bash", "/bootstrap/restore.sh"]
     environment:
-      DB_HOST: db
-      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Run python3 scripts/init_env.py}
-      CORS_ORIGINS: ${CORS_ORIGINS:-[]}
-    ports:
-      - "127.0.0.1:${API_PORT:-8000}:8000"
+      WEBGIS_DATA_MODE: ${WEBGIS_DATA_MODE:-auto}
     depends_on:
       db:
         condition: service_healthy
     volumes:
+      - db_auth:/auth/db:ro
+      - ./database/bootstrap:/bootstrap:ro
+      - ./data:/data:ro
+
+  api:
+    build: ./backend
+    environment:
+      DB_HOST: db
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:5173","http://127.0.0.1:5173"]}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      restore:
+        condition: service_completed_successfully
+    volumes:
+      - api_auth:/auth/api:ro
       - ./backend/app:/service/app:ro
       - ./backend/tests:/service/tests:ro
       - ./data/processed:/service/data/processed:ro
@@ -44,16 +76,17 @@ services:
   pgadmin:
     image: dpage/pgadmin4:9.10
     environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:?Set PGADMIN_DEFAULT_EMAIL}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?Run python3 scripts/init_env.py}
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@webgis.example.com}
+      PGADMIN_DEFAULT_PASSWORD_FILE: /auth/pgadmin/password
     volumes:
+      - pgadmin_auth:/auth/pgadmin:ro
       - pgadmin_data:/var/lib/pgadmin
       - ./database/servers.json:/pgadmin4/servers.json:ro
     ports:
       - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
     depends_on:
-      db:
-        condition: service_healthy
+      restore:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/misc/ping"]
       interval: 10s
@@ -64,3 +97,6 @@ services:
 volumes:
   pgdata:
   pgadmin_data:
+  db_auth:
+  api_auth:
+  pgadmin_auth:

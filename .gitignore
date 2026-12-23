@@ -10,7 +10,11 @@ __pycache__/
 *.egg-info/
 node_modules/
 dist/
-/data/
+/data/*
+!/data/team/
+/data/team/*
+!/data/team/README.md
+WebGIS-Data-*.zip
 *.osm.pbf
 *.gpkg
 *.tif

@@ -1,10 +1,15 @@
+from pathlib import Path
+
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env", extra="ignore",
+        secrets_dir="/auth/api" if Path("/auth/api").is_dir() else None,
+    )
 
     db_host: str = "127.0.0.1"
     db_port: int = 5432

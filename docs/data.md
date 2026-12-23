@@ -2,7 +2,7 @@
 
 ## 1. 安放原始檔
 
-保留 ZIP 原檔。從專案根目錄執行操作。下列檔案需由組員另外取得，整個 `data/` 已排除於 Git。
+保留 ZIP 原檔。從專案根目錄執行操作。下列檔案需由組員另外取得，除放檔說明外，`data/` 已排除於 Git。
 
 | 位置 | 內容 |
 | --- | --- |
@@ -15,7 +15,9 @@
 
 ## 2. 建表、匯入與驗證
 
-先依根目錄 README 建立 `.env`、啟動 Compose。使用主機上的 Python 3.12 和 uv，連線埠取自本機 `.env`，不需要手動輸入密碼。原始向量須為 WGS84 經度在前、緯度在後。請預留數 GB 暫存空間。
+一般組員請直接使用 [README 的 ZIP 啟動流程](../README.md)，不用執行本頁的手動匯入。下列步驟供從零整理原始圖資的維護者使用。
+
+在全新環境、第一次啟動前執行 `python3 scripts/init_env.py`，並在 `.env` 將 `WEBGIS_DATA_MODE=auto` 改為 `WEBGIS_DATA_MODE=manual`。再執行 `docker compose up -d --build`。手動模式仍會初始化 PostGIS 和帳號，但不讀取 ZIP。既有資料卷請保留原始密碼，勿以新密碼取代。使用主機上的 Python 3.12 和 uv，連線埠取自本機 `.env`，不需要手動輸入密碼。原始向量須為 WGS84 經度在前、緯度在後。請預留數 GB 暫存空間。
 
 ```sh
 uv venv --python 3.12 .venv
