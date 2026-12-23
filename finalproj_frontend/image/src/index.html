@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>simple WebGIS System</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script src="https://code.jquery.com/jquery-4.1.0.min.js" integrity="sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=" crossorigin="anonymous"></script>
+    <!--OpenLayer所需的引用-->
+    <script src="https://cdn.jsdelivr.net/npm/ol@v10.3.1/dist/ol.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@v10.3.1/ol.css">
+    <script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/proj4@2.12.1/dist/proj4.js"></script>
+    <!--Turf所需的引用-->
+    <script src="https://unpkg.com/@turf/turf@7/turf.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <!--第一列：標題-->
+    <header>Where to Ride a Bicycle in Taipei?</header>
+    <!--第二列：工具-->
+    <nav id="toolbar">
+      <div class="menu">
+        <button type="button" class="menu-btn" id="btn-layers">Layers</button>
+      </div>
+
+      <div class="menu">
+        <button type="button" class="menu-btn" id="btn-edit">Edit</button>
+        <ul class="dropdown">
+          <li><button type="button" data-action="add">Draw Feature</button></li>
+          <li><button type="button" data-action="delete">Delete Feature</button></li>
+        </ul>
+      </div>
+
+      <div class="menu">
+        <button type="button" class="menu-btn" id="btn-calc">Calculation ▾</button>
+        <ul class="dropdown">
+          <li><button type="button" data-action="distance">Distance</button></li>
+          <li><button type="button" data-action="length">Length</button></li>
+          <li><button type="button" data-action="area">Area</button></li>
+        </ul>
+      </div>
+      <span id="status">選擇一個功能</span>
+    </nav>
+     <!--第三列：地圖-->
+    <main>
+      <aside id="sidebar" hidden>
+        <h2>Layer List</h2>
+        <div id="layerlist"></div>
+      </aside>
+      <div id="map"></div>
+    </main>
+    <script src="js/map.js"></script>
+    <script src="js/draw.js"></script>
+    <script src="js/function.js"></script>
+    <script src="js/control.js"></script>
+  </body>
+</html>

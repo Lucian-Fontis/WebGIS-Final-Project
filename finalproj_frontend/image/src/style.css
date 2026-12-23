@@ -1,0 +1,187 @@
+/* ===== 基本設置 ===== */
+html, body {
+  margin: 0;
+  height: 100%;
+  font-family: system-ui, "Noto Sans TC", sans-serif;
+}
+
+/* ===== 版面規劃 ===== */
+body {
+  display: grid;
+  grid-template-columns: 1fr;             /* 單一欄：三列都滿版 */
+  grid-template-rows: auto auto 1fr;      /* 三列：標題、工具列、地圖(吃掉剩餘高度) */
+}
+
+/* ===== 第一列：標題 ===== */
+header {
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 20px;
+  background: #263238;
+  color: #fff;
+}
+
+/* ===== 第二列：工具列（三個選單靠左，提示文字靠右） ===== */
+#toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #37474f;
+}
+
+/* 每個選單是一個定位基準，下拉清單會相對於它定位 */
+.menu {
+  position: relative;
+}
+
+/* 選單按鈕與下拉選項共用的按鈕外觀 */
+.menu-btn,
+.dropdown button {
+  margin: 0;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 4px;
+  background: #455a64;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* 滑鼠在按鍵上的時候會稍微變色 */
+.menu-btn:hover,
+.dropdown button:hover {
+  background: #607d8b;
+}
+
+/* 選單展開中、或側邊欄開啟中的按鍵會變成橘色 */
+.menu.open .menu-btn,
+.menu-btn.active {
+  background: #ef6c00;
+}
+
+/* 提示文字：margin-left:auto 把它推到最右邊 */
+#status {
+  margin-left: auto;
+  font-size: 14px;
+  color: #ffffff;
+}
+
+/* ===== 下拉選單 ===== */
+.dropdown {
+  display: none;                /* 預設收起，.menu 加上 open 才顯示 */
+  position: absolute;
+  top: calc(100% + 4px);        /* 出現在按鈕正下方 */
+  left: 0;
+  z-index: 1000;                /* 壓在地圖與側邊欄之上 */
+  min-width: 100%;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #37474f;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.menu.open .dropdown {
+  display: block;
+}
+
+.dropdown button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* ===== 第三列：地圖與側邊欄 ===== */
+main {
+  position: relative;           /* 讓地圖和側邊欄以它為基準定位 */
+  min-height: 0;
+}
+
+#map {
+  position: absolute;
+  inset: 0;                     /* 地圖永遠撐滿整列 */
+}
+
+/* 側邊欄浮在地圖左側，開關時不會改變地圖尺寸 */
+#sidebar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  width: 240px;
+  box-sizing: border-box;
+  padding: 8px 14px;
+  overflow-y: auto;
+  background: #fff;
+  border-right: 1px solid #b0bec5;
+}
+
+#sidebar[hidden] {
+  display: none;
+}
+
+#sidebar h2 {
+  margin: 4px 0 8px;
+  font-size: 16px;
+}
+
+#layerlist label {
+  display: block;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.info{
+  background: #FFF;
+  color: #000;
+  border: 1px solid #f00;
+}
+.info > .table{
+  margin-bottom:0;
+}
+.info > .table th, .info > .table td{
+  padding: 4px;
+  line-height: 1.2;
+}
+.info > .table > thead > tr{
+  background: #d9edf7;
+}
+.info > .table > tbody > tr:nth-child(odd){
+  background: #dff0d8;
+}
+.info > .table > tbody > tr:nth-child(even){
+  background: #fcf8e3;
+}
+
+/* ===== RWD ===== */
+@media (max-width: 600px) {
+  header {
+    font-size: 16px;
+    padding: 8px 12px;
+  }
+
+  #toolbar {
+    flex-wrap: wrap;            /* 提示文字放不下時換到下一行 */
+    padding: 8px 12px;
+  }
+
+  .menu-btn {
+    padding: 10px 12px;         /* 加大點擊範圍，方便手指按 */
+    font-size: 15px;
+  }
+
+  #hint {
+    flex-basis: 100%;           /* 提示文字獨佔一整行 */
+    margin-left: 0;
+  }
+
+  #sidebar {
+    width: 80%;
+    max-width: 280px;
+  }
+}
